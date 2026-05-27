@@ -30,6 +30,8 @@ const keySchema = new mongoose.Schema({
 
 const KeyModel = mongoose.model("Key", keySchema);
 
+const bypassMap = new Map();
+
 app.use(
   session({
     secret: "cddz_secret_key",
@@ -54,6 +56,228 @@ app.post("/admin/login", (req, res) => {
 
   res.send("<script>alert('Sai tài khoản');location='/admin'</script>");
 });
+
+
+// ================================
+// GET KEY BYPASS SYSTEM
+// ================================
+
+function generateRandomKey() {
+  return (
+    "CDDZ-" +
+    Math.random().toString(36).substring(2, 10).toUpperCase()
+  );
+}
+
+app.get("/getkey", async (req, res) => {
+  try {
+    const device = req.query.device;
+
+    if (!device) {
+      return res.send("Thiếu device");
+    }
+
+    const current = bypassMap.get(device);
+
+    if (!current) {
+      bypassMap.set(device, {
+        step1: true,
+        created: Date.now(),
+      });
+
+      const callbackUrl =
+        `${req.protocol}://${req.get("host")}/getkey?device=${device}&step=2`;
+
+      const shortUrl =
+        `https://linkngon.top/api?api=N0MPPcsoKtPN023WeW7KGEV5&url=${encodeURIComponent(callbackUrl)}`;
+
+      return res.redirect(shortUrl);
+    }
+
+    if (req.query.step === "2") {
+      if (!current.step1) {
+        return res.send("Bạn chưa vượt link 1");
+      }
+
+      const finalUrl =
+        `${req.protocol}://${req.get("host")}/finalkey?device=${device}`;
+
+      const shortUrl2 =
+        `https://link4m.co/api-shorten/v2?api=64d6e85ce38f7d4e4a4ab721&url=${encodeURIComponent(finalUrl)}`;
+
+      return res.redirect(shortUrl2);
+    }
+
+    res.send("Lỗi hệ thống");
+  } catch (e) {
+    console.log(e);
+    res.send("Có lỗi xảy ra");
+  }
+});
+
+app.get("/finalkey", async (req, res) => {
+  try {
+    const device = req.query.device;
+
+    if (!device) {
+      return res.send("Thiếu device");
+    }
+
+    const now = Date.now();
+
+    const oldKeys = await KeyModel.find({ note: device })
+      .sort({ createdAt: -1 })
+      .limit(1);
+
+    if (oldKeys.length > 0) {
+      const oldKey = oldKeys[0];
+
+      const sameDay =
+        new Date(oldKey.createdAt).toDateString() ===
+        new Date().toDateString();
+
+      if (sameDay) {
+        return res.send(`
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>KEY CỦA BẠN</title>
+<style>
+body{
+background:#0f172a;
+font-family:Arial;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+margin:0;
+color:white;
+}
+.box{
+background:#111827;
+padding:30px;
+border-radius:20px;
+text-align:center;
+width:350px;
+}
+.key{
+background:#000;
+padding:15px;
+border-radius:12px;
+font-size:22px;
+margin-top:15px;
+word-break:break-all;
+color:#22c55e;
+}
+button{
+margin-top:15px;
+padding:12px 20px;
+border:0;
+border-radius:10px;
+background:#22c55e;
+font-weight:bold;
+cursor:pointer;
+}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>KEY HÔM NAY CỦA BẠN</h2>
+<div class="key" id="k">${oldKey.key}</div>
+<button onclick="copyKey()">COPY KEY</button>
+</div>
+
+<script>
+function copyKey(){
+navigator.clipboard.writeText(document.getElementById('k').innerText)
+alert('Đã copy key')
+}
+</script>
+</body>
+</html>
+`);
+      }
+    }
+
+    const keyString = generateRandomKey();
+
+    const expireDate = now + 86400000;
+
+    await new KeyModel({
+      key: keyString,
+      expire: expireDate,
+      maxDevice: 1,
+      devices: [],
+      note: device,
+    }).save();
+
+    return res.send(`
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>KEY CỦA BẠN</title>
+<style>
+body{
+background:#0f172a;
+font-family:Arial;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+margin:0;
+color:white;
+}
+.box{
+background:#111827;
+padding:30px;
+border-radius:20px;
+text-align:center;
+width:350px;
+}
+.key{
+background:#000;
+padding:15px;
+border-radius:12px;
+font-size:22px;
+margin-top:15px;
+word-break:break-all;
+color:#22c55e;
+}
+button{
+margin-top:15px;
+padding:12px 20px;
+border:0;
+border-radius:10px;
+background:#22c55e;
+font-weight:bold;
+cursor:pointer;
+}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>KEY ĐÃ ĐƯỢC TẠO</h2>
+<div class="key" id="k">${keyString}</div>
+<button onclick="copyKey()">COPY KEY</button>
+</div>
+
+<script>
+function copyKey(){
+navigator.clipboard.writeText(document.getElementById('k').innerText)
+alert('Đã copy key')
+}
+</script>
+</body>
+</html>
+`);
+  } catch (e) {
+    console.log(e);
+    res.send("Lỗi tạo key");
+  }
+});
+
 
 app.get("/admin/logout", (req, res) => {
   req.session.destroy();
