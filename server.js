@@ -79,44 +79,190 @@ app.get("/getkey", async (req, res) => {
 
     const current = bypassMap.get(device);
 
-    if (!current) {
-      bypassMap.set(device, {
-        step1: true,
-        created: Date.now(),
-      });
+  // STEP 1
+if (!current) {
 
-      const callbackUrl =
-        `${req.protocol}://${req.get("host")}/getkey?device=${device}&step=2`;
+  bypassMap.set(device, {
+    step1: true,
+    created: Date.now(),
+  });
 
-      const shortUrl =
-        `https://linkngon.top/api?api=N0MPPcsoKtPN023WeW7KGEV5&url=${encodeURIComponent(callbackUrl)}`;
+  const callbackUrl =
+    `${req.protocol}://${req.get("host")}/getkey?device=${device}&step=2`;
 
-      return res.redirect(shortUrl);
-    }
+  const apiUrl =
+      `https://linkngon.top/st?api=N0MPPcsoKtPN023WeW7KGEV5&url=${encodeURIComponent(callbackUrl)}&sub_link=https://link-du-phong`;;
 
-    if (req.query.step === "2") {
-      if (!current.step1) {
-        return res.send("Bạn chưa vượt link 1");
-      }
+  const response = await fetch(apiUrl);
+  const data = await response.json();
 
-      const finalUrl =
-        `${req.protocol}://${req.get("host")}/finalkey?device=${device}`;
+  let shortUrl = "";
 
-      const shortUrl2 =
-        `https://link4m.co/api-shorten/v2?api=64d6e85ce38f7d4e4a4ab721&url=${encodeURIComponent(finalUrl)}`;
+  if (data.shortenedUrl) {
+    shortUrl = data.shortenedUrl.replace(/\\/g, "");
+  }
 
-      return res.redirect(shortUrl2);
-    }
+  if (!shortUrl) {
+    return res.send("Không tạo được link");
+  }
 
+  return res.send(`
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Đang chuyển hướng...</title>
+
+<style>
+body{
+margin:0;
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:#0f172a;
+font-family:Arial;
+color:white;
+}
+.box{
+text-align:center;
+}
+button{
+padding:14px 24px;
+border:none;
+border-radius:12px;
+background:#22c55e;
+color:white;
+font-weight:bold;
+cursor:pointer;
+font-size:16px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+<h2>🔄 Đang mở vượt link...</h2>
+<p>Nếu không tự mở hãy bấm nút bên dưới</p>
+
+<button onclick="openLink()">MỞ LINK</button>
+</div>
+
+<script>
+function openLink(){
+  window.location.href = "${shortUrl}";
+}
+
+setTimeout(() => {
+  window.location.href = "${shortUrl}";
+}, 1200);
+</script>
+
+</body>
+</html>
+`);
+}
+
+ // STEP 2
+if (req.query.step === "2") {
+
+  if (!current.step1) {
+    return res.send("Bạn chưa vượt link 1");
+  }
+
+  const finalUrl =
+    `${req.protocol}://${req.get("host")}/finalkey?device=${device}`;
+
+  const apiUrl2 =
+    
+  `https://link4m.co/st?api=64d6e85ce38f7d4e4a4ab721&url=${encodeURIComponent(finalUrl)}`;
+
+  const response2 = await fetch(apiUrl2);
+  const data2 = await response2.json();
+
+  let shortUrl2 = "";
+
+  if (data2.shortenedUrl) {
+    shortUrl2 = data2.shortenedUrl.replace(/\\/g, "");
+  }
+
+  if (!shortUrl2) {
+    return res.send("Không tạo được link vượt 2");
+  }
+
+  return res.send(`
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Đang chuyển bước 2...</title>
+
+<style>
+body{
+margin:0;
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:#0f172a;
+font-family:Arial;
+color:white;
+}
+.box{
+text-align:center;
+}
+button{
+padding:14px 24px;
+border:none;
+border-radius:12px;
+background:#22c55e;
+color:white;
+font-weight:bold;
+cursor:pointer;
+font-size:16px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+<h2>🔄 Đang mở vượt link cuối...</h2>
+<p>Nếu không tự mở hãy bấm nút bên dưới</p>
+
+<button onclick="openLink()">MỞ LINK</button>
+</div>
+
+<script>
+function openLink(){
+  window.location.href = "${shortUrl2}";
+}
+
+setTimeout(() => {
+  window.location.href = "${shortUrl2}";
+}, 1200);
+</script>
+
+</body>
+</html>
+`);
+}
     res.send("Lỗi hệ thống");
+
   } catch (e) {
     console.log(e);
     res.send("Có lỗi xảy ra");
   }
 });
 
+// ================================
+// FINAL KEY
+// ================================
+
 app.get("/finalkey", async (req, res) => {
   try {
+
     const device = req.query.device;
 
     if (!device) {
@@ -130,6 +276,7 @@ app.get("/finalkey", async (req, res) => {
       .limit(1);
 
     if (oldKeys.length > 0) {
+
       const oldKey = oldKeys[0];
 
       const sameDay =
@@ -137,12 +284,14 @@ app.get("/finalkey", async (req, res) => {
         new Date().toDateString();
 
       if (sameDay) {
-        return res.send(`
+
+        return res.send(\`
 <!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
 <title>KEY CỦA BẠN</title>
+
 <style>
 body{
 background:#0f172a;
@@ -154,6 +303,7 @@ height:100vh;
 margin:0;
 color:white;
 }
+
 .box{
 background:#111827;
 padding:30px;
@@ -161,6 +311,7 @@ border-radius:20px;
 text-align:center;
 width:350px;
 }
+
 .key{
 background:#000;
 padding:15px;
@@ -170,6 +321,7 @@ margin-top:15px;
 word-break:break-all;
 color:#22c55e;
 }
+
 button{
 margin-top:15px;
 padding:12px 20px;
@@ -181,10 +333,14 @@ cursor:pointer;
 }
 </style>
 </head>
+
 <body>
+
 <div class="box">
 <h2>KEY HÔM NAY CỦA BẠN</h2>
-<div class="key" id="k">${oldKey.key}</div>
+
+<div class="key" id="k">\${oldKey.key}</div>
+
 <button onclick="copyKey()">COPY KEY</button>
 </div>
 
@@ -194,9 +350,10 @@ navigator.clipboard.writeText(document.getElementById('k').innerText)
 alert('Đã copy key')
 }
 </script>
+
 </body>
 </html>
-`);
+\`);
       }
     }
 
@@ -212,12 +369,13 @@ alert('Đã copy key')
       note: device,
     }).save();
 
-    return res.send(`
+    return res.send(\`
 <!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
 <title>KEY CỦA BẠN</title>
+
 <style>
 body{
 background:#0f172a;
@@ -229,6 +387,7 @@ height:100vh;
 margin:0;
 color:white;
 }
+
 .box{
 background:#111827;
 padding:30px;
@@ -236,6 +395,7 @@ border-radius:20px;
 text-align:center;
 width:350px;
 }
+
 .key{
 background:#000;
 padding:15px;
@@ -245,6 +405,7 @@ margin-top:15px;
 word-break:break-all;
 color:#22c55e;
 }
+
 button{
 margin-top:15px;
 padding:12px 20px;
@@ -256,10 +417,14 @@ cursor:pointer;
 }
 </style>
 </head>
+
 <body>
+
 <div class="box">
 <h2>KEY ĐÃ ĐƯỢC TẠO</h2>
-<div class="key" id="k">${keyString}</div>
+
+<div class="key" id="k">\${keyString}</div>
+
 <button onclick="copyKey()">COPY KEY</button>
 </div>
 
@@ -269,16 +434,15 @@ navigator.clipboard.writeText(document.getElementById('k').innerText)
 alert('Đã copy key')
 }
 </script>
+
 </body>
 </html>
-`);
+\`);
+
   } catch (e) {
     console.log(e);
     res.send("Lỗi tạo key");
   }
-});
-
-
 app.get("/admin/logout", (req, res) => {
   req.session.destroy();
   res.redirect("/admin");
